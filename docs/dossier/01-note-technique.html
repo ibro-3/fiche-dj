@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<title>01 — Note technique · Fiche-DJ</title>
+<style>
+  @page { size: A4; margin: 18mm; }
+  body { font-family: system-ui, sans-serif; font-size: 11pt; line-height: 1.45; color: #0b1f3a; }
+  h1 { font-size: 17pt; border-bottom: 2px solid #123f75; padding-bottom: .3rem; }
+  h2 { font-size: 12.5pt; color: #123f75; margin-top: 1.2rem; }
+  table { border-collapse: collapse; width: 100%; margin-top: .5rem; }
+  th, td { border: 1px solid #9db1c9; padding: .35rem .5rem; text-align: left; vertical-align: top; }
+  th { background: #eef3f9; }
+  code { background: #eef3f9; padding: .05rem .25rem; }
+  .notice { border-left: 4px solid #123f75; padding: .5rem .8rem; background: #f4f7fb; }
+</style>
+</head>
+<body>
+<h1>Fiche-DJ — Note technique (1/3)</h1>
+<p><strong>Objet :</strong> assistant indépendant de préparation de la déclaration d'incident pour DJ-CERT, conforme à la définition légale de l'article 3 de la Loi n° 195/AN/25/9ème L.</p>
+
+<h2>1. Problème</h2>
+<p>Le site du DJ-CERT propose une <em>Fiche de déclaration d'incident</em> à télécharger au format Word puis à transmettre par courriel à <code>signalement@cert.gouv.dj</code>. Par ailleurs, la Loi n° 195/AN/25/9ème L impose aux exploitants d'importance vitale (OIV) de notifier « sans délai » tout incident de sécurité significatif (art. 13), sans outil pour vérifier la qualification légale au moment de la déclaration. Le Code numérique (Loi n° 019/AN/23/9ème L, art. 169) ajoute une obligation de notification de l'opérateur à l'ANC et à l'autorité de régulation, par courrier recommandé avec accusé de réception.</p>
+<p>Ce parcours manualise la saisie, n'include aucun contrôle du seuil de 4 heures ni de l'intégrité des données sensibles, et augmente le risque d'une déclaration incomplète ou tardive.</p>
+
+<h2>2. Architecture</h2>
+<p>Application web statique, sans serveur ni dépendance d'exécution : TypeScript, Vite, modules purs testés par Vitest. Aucun appel réseau, aucun compte, aucune persistance. Une fois chargée, l'interface fonctionne hors connexion — propriété pertinente dans un contexte de coupures de câbles sous-marins et de connectivité variable.</p>
+<table>
+  <tr><th>Module</th><th>Responsabilité</th></tr>
+  <tr><td><code>src/model.ts</code></td><td>7 catégories DJ-CERT, champs de la déclaration, libellés FR/SO, coordonnées du canal</td></tr>
+  <tr><td><code>src/classifier.ts</code></td><td>Fonction pure <code>classifyIncident</code> : seuil > 4 h pour un OIV OU atteinte à l'intégrité de données sensibles, avec trace écrite des règles</td></tr>
+  <tr><td><code>src/evidence.ts</code></td><td>Liste de preuves à conserver, commune + spécifique à la catégorie</td></tr>
+  <tr><td><code>src/fiche.ts</code></td><td>Mappage vers les champs de la fiche, export imprimable échappé, export JSON, brouillon de courriel</td></tr>
+  <tr><td><code>src/scenarios.ts</code></td><td>3 scénarios synthétiques de démonstration et de test</td></tr>
+  <tr><td><code>src/ui.ts</code></td><td>Écran unique, requalification en direct, exports, bascule FR/SO</td></tr>
+</table>
+
+<h2>3. Règles de qualification (Art. 3, Loi n° 195/AN/25)</h2>
+<p>Est qualifié <em>« incident de sécurité significatif »</em> tout incident susceptible d'affecter la continuité de service d'une infrastructure d'importance vitale <strong>pendant plus de quatre heures consécutives</strong> (<code>&gt; 4</code>, frontière stricte) <strong>ou</strong> compromettant l'intégrité de données sensibles. L'outil affiche systématiquement les règles appliquées : aucune décision opaque. Trois états sont possibles : <code>OUI</code>, <code>NON</code>, <code>À VÉRIFIER</code> (durée invalide ou données sensibles inconnues). Pour un organisme non-OIV, le seuil légal n'est pas appliqué mais une « urgence opérationnelle » est signalée.</p>
+
+<h2>4. Sécurité, vie privée et limites</h2>
+<div class="notice">
+  <p><strong>Confidentialité :</strong> traitement 100 % côté client, aucune donnée transmise ni conservée, aucune télémétrie. Les valeurs saisies sont échappées avant insertion dans l'export imprimable (protection contre l'injection HTML). Les scénarios livrés sont entièrement fictifs et ne contiennent ni numéro de téléphone réel ni domaine <code>.dj</code>.</p>
+  <p><strong>Limites :</strong> l'outil n'envoie pas la déclaration, ne chiffre pas automatiquement avec PGP, ne remplace pas l'appréciation du DJ-CERT et ne confère aucune recevabilité juridique ni certification ANC. Il n'effectue ni détection active, ni attribution, ni gestion de dossiers.</p>
+</div>
+</body>
+</html>

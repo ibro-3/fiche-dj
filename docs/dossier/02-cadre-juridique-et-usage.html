@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<title>02 — Cadre juridique et usage · Fiche-DJ</title>
+<style>
+  @page { size: A4; margin: 18mm; }
+  body { font-family: system-ui, sans-serif; font-size: 11pt; line-height: 1.45; color: #0b1f3a; }
+  h1 { font-size: 17pt; border-bottom: 2px solid #123f75; padding-bottom: .3rem; }
+  h2 { font-size: 12.5pt; color: #123f75; margin-top: 1.2rem; }
+  table { border-collapse: collapse; width: 100%; margin-top: .5rem; }
+  th, td { border: 1px solid #9db1c9; padding: .35rem .5rem; text-align: left; vertical-align: top; }
+  th { background: #eef3f9; }
+  a { color: #123f75; }
+  .notice { border-left: 4px solid #7a2e00; padding: .5rem .8rem; background: #fff1e5; }
+</style>
+</head>
+<body>
+<h1>Fiche-DJ — Cadre juridique et conditions d'usage (2/3)</h1>
+
+<div class="notice">
+  <p><strong>Mention obligatoire :</strong> Fiche-DJ est un <strong>outil d'aide indépendant et non officiel</strong>. Il n'est ni édité ni validé par l'Autorité Nationale de la Cybersécurité (ANC) ni par DJ-CERT. Aucun logo institutionnel n'est utilisé. La fiche exportée doit être vérifiée et transmise selon la procédure officielle en vigueur.</p>
+</div>
+
+<h2>1. Correspondance avec le cadre national</h2>
+<table>
+  <tr><th>Référence</th><th>Disposition</th><th>Reprise dans Fiche-DJ</th></tr>
+  <tr>
+    <td>Loi n° 195/AN/25/9ème L, art. 3</td>
+    <td>Définition de l'« incident de sécurité significatif » : continuité d'une infrastructure d'importance vitale affectée &gt; 4 heures consécutives ou intégrité de données sensibles compromise</td>
+    <td>Règle de qualification déterministe, affichée avec son fondement et ses valeurs</td>
+  </tr>
+  <tr>
+    <td>Loi n° 195, art. 4 (4°, 5°, 13°, 16°)</td>
+    <td>Fonctions CERT national, accompagnement des CERT sectoriels, inclusion des personnes handicapées, coopération judiciaire</td>
+    <td>Champs alignés sur DJ-CERT ; accessibilité AA ; mention de la conservation des preuves</td>
+  </tr>
+  <tr>
+    <td>Loi n° 195, art. 9 et 13</td>
+    <td>Liste initiale des OIV, certification des produits par l'ANC, obligation pour les OIV de notifier « sans délai »</td>
+    <td>Champ « OIV » explicite ; aucun usage du mot « certifié » ni « conforme agréée »</td>
+  </tr>
+  <tr>
+    <td>Code numérique, Loi n° 019/AN/23/9ème L, art. 169</td>
+    <td>Sécurité des réseaux, notification de toute atteinte significative par courrier recommandé avec accusé de réception à l'ANC et à l'autorité de régulation</td>
+    <td>Rappel dans le brouillon et la note technique ; aucune substitution au courrier recommandé</td>
+  </tr>
+  <tr>
+    <td>Code numérique, art. 676</td>
+    <td>Compétence des juridictions djiboutiennes lorsque le contenu illicite est accessible depuis Djibouti ou que la victime est djiboutienne</td>
+    <td>Liste de preuves à conserver (captures horodatées, comptes, journaux) utile aux autorités compétentes</td>
+  </tr>
+  <tr>
+    <td>Stratégie nationale de cybersécurité 2024–2030</td>
+    <td>Résilience des systèmes de l'État et des infrastructures vitales, lutte contre la cybercriminalité, sensibilisation</td>
+    <td>Positionnement comme outil d'aide à la notification rapide et complète</td>
+  </tr>
+</table>
+
+<h2>2. Parcours d'utilisation</h2>
+<ol>
+  <li>Renseigner l'incident à partir des <strong>7 catégories publiées par DJ-CERT</strong> : malware, phishing ou hameçonnage, DoS/DDoS, accès non autorisé, perte de service, divulgation d'information, ransomware.</li>
+  <li>Lire la qualification et les règles affichées ; corriger une durée invalide ou lever une incertitude sur les données sensibles avant toute transmission.</li>
+  <li>Conserver les éléments de preuve listés, enregistrer la fiche en PDF, exporter le JSON ou copier le brouillon de courriel.</li>
+  <li>Transmettre à <a href="mailto:signalement@cert.gouv.dj">signalement@cert.gouv.dj</a> (+253 21 44 44 00) selon la procédure officielle, avec la clé publique PGP de DJ-CERT ; respecter par ailleurs l'obligation de courrier recommandé de l'article 169 du Code numérique.</li>
+</ol>
+
+<h2>3. Ce que l'outil ne fait pas</h2>
+<p>Il n'envoie aucun courriel automatiquement, ne produit pas de signature électronique qualifiée, ne certifie pas la conformité d'un produit, ne réalise pas d'attribution d'attaque (l'« attribution technique établie » relève des autorités nationales), ne collecte aucune donnée personnelle et ne traite en démonstration que des scénarios synthétiques. Les comptes de test et les coordonnées de démonstration utilisent le domaine réservé <code>exemple.invalide</code>.</p>
+
+<h2>Sources publiques</h2>
+<ul>
+  <li><a href="https://www.journalofficiel.dj/texte-juridique/loi-n195-an-25-9eme-l-portant-creation-de-lautorite-nationale-de-cybersecurite/">Loi n° 195/AN/25/9ème L portant création de l'ANC</a></li>
+  <li><a href="https://www.journalofficiel.dj/texte-juridique/loi-n019-an-23-9eme-l-portant-code-numerique/">Loi n° 019/AN/23/9ème L portant Code numérique</a></li>
+  <li><a href="https://cert.gouv.dj/Declaration/">DJ-CERT — Déclaration d'incidents</a></li>
+  <li><a href="https://forum.anc.dj/concours">Concours national de l'innovation en cybersécurité</a></li>
+</ul>
+</body>
+</html>
