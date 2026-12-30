@@ -43,6 +43,8 @@ Interface en français avec libellés en somali, texte ≥ 16 px, contraste AA, 
 - `docs/dossier/03-essais-et-feuille-de-route.pdf` — scénarios, retours de testeurs et feuille de route.
 - `docs/dossier/demo-script.md` — storyboard de la vidéo ≤ 5 min et script de pitch 7 min.
 
-**Liens à renseigner avant le dépôt :** vidéo de démonstration (≤ 5 min) et dépôt de code / accès de test.
+**Dépôt de code :** https://github.com/ibro-3/fiche-dj (public).
+
+**Lien à renseigner avant le dépôt :** vidéo de démonstration (≤ 5 min), si vous choisissez la vidéo plutôt que le dépôt de code comme démonstration.
 
 Concours national de l'innovation en cybersécurité — candidatures jusqu'au 31 décembre 2026 à 23 h 59, heure de Djibouti : https://forum.anc.dj/concours/candidature
