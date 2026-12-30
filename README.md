@@ -37,7 +37,7 @@ Interface en français avec libellés en somali, texte ≥ 16 px, contraste AA, 
 ## Dossier du concours
 
 - `docs/ideas/fiche-dj.md` — spécification et périmètre.
-- `docs/superpowers/plans/2026-12-30-fiche-dj.md` — plan d'implémentation.
+- `docs/research/propositions.md` — recherche préalable et propositions écartées.
 - `docs/dossier/01-note-technique.pdf` — architecture et règles.
 - `docs/dossier/02-cadre-juridique-et-usage.pdf` — correspondance juridique et limites.
 - `docs/dossier/03-essais-et-feuille-de-route.pdf` — scénarios, retours de testeurs et feuille de route.
