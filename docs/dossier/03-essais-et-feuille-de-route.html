@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<title>03 — Essais et feuille de route · Fiche-DJ</title>
+<style>
+  @page { size: A4; margin: 18mm; }
+  body { font-family: system-ui, sans-serif; font-size: 11pt; line-height: 1.45; color: #0b1f3a; }
+  h1 { font-size: 17pt; border-bottom: 2px solid #123f75; padding-bottom: .3rem; }
+  h2 { font-size: 12.5pt; color: #123f75; margin-top: 1.2rem; }
+  table { border-collapse: collapse; width: 100%; margin-top: .5rem; }
+  th, td { border: 1px solid #9db1c9; padding: .4rem .5rem; text-align: left; vertical-align: top; }
+  th { background: #eef3f9; }
+  .placeholder { background: #fff1e5; padding: .5rem .7rem; border-left: 4px solid #7a2e00; }
+</style>
+</head>
+<body>
+<h1>Fiche-DJ — Essais et feuille de route (3/3)</h1>
+
+<h2>1. Niveau de maturité revendiqué</h2>
+<p><strong>Niveau 1 — Prototype fonctionnel, en cours de validation MVP (niveau 2).</strong> La fonction principale (qualification légale + préparation de la fiche) fonctionne de bout en bout et est démontrable. Les retours de deux testeurs institutionnels sont prévus avant le dépôt et compléteront la présente fiche ; à défaut, l'hypothèse reste explicitement mentionnée comme non validée.</p>
+
+<h2>2. Scénarios synthétiques de démonstration</h2>
+<table>
+  <tr><th>Scénario</th><th>Données clés</th><th>Résultat attendu</th><th>Résultat observé</th></tr>
+  <tr>
+    <td><code>perte-de-service-3h</code></td>
+    <td>OIV, perte de service 3 h, données sensibles : non</td>
+    <td>Non significatif au sens de l'Art. 3 (seuil &gt; 4 h non atteint)</td>
+    <td>Conforme (test automatisé)</td>
+  </tr>
+  <tr>
+    <td><code>perte-de-service-5h</code></td>
+    <td>OIV, perte de service 5 h, données sensibles : non</td>
+    <td>Significatif au sens de l'Art. 3 (&gt; 4 h consécutives)</td>
+    <td>Conforme (test automatisé)</td>
+  </tr>
+  <tr>
+    <td><code>divulgation-sans-panne</code></td>
+    <td>OIV, 0 h d'interruption, données sensibles : oui</td>
+    <td>Significatif au sens de l'Art. 3 (intégrité des données sensibles)</td>
+    <td>Conforme (test automatisé)</td>
+  </tr>
+</table>
+<p>La suite de tests couvre également les cas limites : frontière exacte de 4 heures (strictement <code>&gt; 4</code>), durée invalide ou vide (signalée « à vérifier », jamais qualifiée à tort), données sensibles inconnues, organisme non-OIV, échappement HTML des valeurs saisies et validité du JSON exporté. <strong>25 tests automatisés, tous passants</strong> au moment de la rédaction.</p>
+
+<h2>3. Retours de testeurs (à compléter)</h2>
+<div class="placeholder">
+  <p><strong>Testeur 1 —</strong> [Nom, organisation, fonction] : [retour sur l'adéquation de la fiche pré-remplie au parcours DJ-CERT].</p>
+  <p><strong>Testeur 2 —</strong> [Nom, organisation, fonction] : [retour sur la qualification Art. 3 et la liste de preuves].</p>
+</div>
+
+<h2>4. Hypothèses à valider</h2>
+<ul>
+  <li><strong>H1 :</strong> les équipes OIV préfèrent une fiche pré-remplie au formulaire Word téléchargé.</li>
+  <li><strong>H2 :</strong> le seuil légal de 4 heures et le critère de données sensibles correspondent à leur triage réel.</li>
+  <li><strong>H3 :</strong> l'export PDF/JSON et le brouillon PGP-ready sont utiles dans le parcours de déclaration actuel.</li>
+</ul>
+
+<h2>5. Feuille de route (6 mois, vers un pilote et le Catalogue national)</h2>
+<table>
+  <tr><th>Phase</th><th>Objectif</th><th>Livrable</th></tr>
+  <tr><td>Mois 1–2</td><td>Valider H1–H3 avec DJ-CERT et deux OIV (port/logistique, banque ou télécommunications)</td><td>Fiche de retours, adaptation des champs au formulaire officiel</td></tr>
+  <tr><td>Mois 3</td><td>Alignement avec la procédure de notification du Code numérique (art. 169) et les guides DJ-CERT</td><td>Notice d'usage conjointe, modèle de courrier recommandé</td></tr>
+  <tr><td>Mois 4–5</td><td>Élargissement linguistique (somali complet, arabe, Afar), accessibilité approfondie et mode hors-ligne installable</td><td>Version 0.5 évaluée par un pilote</td></tr>
+  <tr><td>Mois 6</td><td>Inscription au Catalogue national des projets cyber innovants et accompagnement CLE/ANC</td><td>Dossier de pilote avec indicateurs (délai de déclaration, complétude des fiches)</td></tr>
+</table>
+
+<p><em>Note :</em> l'inscription au Catalogue national est ouverte aux projets non finalistes selon les modalités annoncées par l'ANC ; Fiche-DJ est conçu pour être testé par une institution djiboutienne sans modification de ses systèmes.</p>
+</body>
+</html>
