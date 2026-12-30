@@ -1,2 +1,4 @@
-// Point d'entrée remplacé par l'interface dans la tâche 6.
-export {};
+import { mountApp } from './ui';
+
+const app = document.querySelector<HTMLElement>('#app');
+if (app) mountApp(app);
