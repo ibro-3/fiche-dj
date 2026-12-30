@@ -33,6 +33,8 @@ export function buildFiche(
   const categorie = INCIDENT_CATEGORIES.find((c) => c.id === input.categorie);
   const elementsDePreuve = buildEvidenceChecklist(input);
   const regles = classification.regles;
+  const duree = input.dureeInterruptionHeures;
+  const dureeValide = Number.isFinite(duree) && duree >= 0;
 
   return {
     champs: {
@@ -40,7 +42,9 @@ export function buildFiche(
       'Type d’incident': categorie ? categorie.fr : input.categorie,
       'Service impacté': input.serviceImpacte,
       'Date et heure (UTC+3)': input.dateHeureUtc3,
-      'Durée d’interruption (heures)': String(input.dureeInterruptionHeures),
+      'Durée d’interruption (heures)': dureeValide
+        ? String(duree)
+        : 'À vérifier (durée invalide)',
       'Données sensibles': input.donneesSensibles,
       Périmètre: input.perimetre,
       Contact: input.contact,

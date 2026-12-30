@@ -50,4 +50,11 @@ describe('buildEvidenceChecklist', () => {
       expect(new Set(result).size).toBe(result.length);
     }
   });
+
+  it('ne lève pas d’erreur pour une catégorie inconnue', () => {
+    const result = buildEvidenceChecklist(
+      makeInput('inexistant' as DeclarationInput['categorie']),
+    );
+    expect(result).toEqual(BASE_ITEMS);
+  });
 });

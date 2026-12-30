@@ -97,6 +97,20 @@ describe('exports de la fiche', () => {
     expect(renderPrintableFiche(fiche)).toContain(corps);
   });
 
+  it('n’exporte jamais une durée invalide en texte brut (NaN ou négative)', () => {
+    for (const duree of [Number.NaN, -1]) {
+      const fiche = buildFiche(
+        makeInput({ dureeInterruptionHeures: duree }),
+        makeClassification({ significant: false, aVerifier: true, regles: ['durée invalide'] }),
+      );
+      expect(fiche.champs['Durée d’interruption (heures)']).toBe(
+        'À vérifier (durée invalide)',
+      );
+      expect(buildJsonExport(fiche)).not.toContain('NaN');
+      expect(buildMailDraft(fiche).body).not.toContain('NaN');
+    }
+  });
+
   it('prépare un brouillon de courriel sans envoi automatique et cite PGP', () => {
     const fiche = buildFiche(
       makeInput({ organisation: 'Organisme fictif B' }),

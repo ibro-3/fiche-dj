@@ -126,4 +126,63 @@ describe('interface Fiche-DJ', () => {
       'Copie impossible',
     );
   });
+
+  it('réinitialise la langue en français lors d’un nouveau montage', () => {
+    const root = document.body;
+    mountApp(root);
+    const libelleFr = root.querySelector('label[for="organisation"]')!.textContent;
+    root.querySelector<HTMLButtonElement>('#langue-so')!.click();
+    expect(document.documentElement.lang).toBe('so');
+
+    root.innerHTML = '';
+    mountApp(root);
+    expect(document.documentElement.lang).toBe('fr');
+    expect(root.querySelector('label[for="organisation"]')!.textContent).toBe(libelleFr);
+  });
+
+  it('traduit aussi les libellés « Déclaration » et « Brouillon de courriel » en somali', () => {
+    const root = document.body;
+    mountApp(root);
+    const titreFr = root.querySelector('#titre-formulaire')!.textContent;
+    const brouillonFr = root.querySelector('label[for="brouillon"]')!.textContent;
+    root.querySelector<HTMLButtonElement>('#langue-so')!.click();
+    expect(root.querySelector('#titre-formulaire')!.textContent).not.toBe(titreFr);
+    expect(root.querySelector('label[for="brouillon"]')!.textContent).not.toBe(
+      brouillonFr,
+    );
+  });
+
+  it('limite aria-live à la qualification et accepte des durées décimales comme 4 h 15', () => {
+    const root = document.body;
+    mountApp(root);
+    expect(root.querySelector('#resultat')!.hasAttribute('aria-live')).toBe(false);
+    expect(root.querySelector('#classification')!.getAttribute('aria-live')).toBe(
+      'polite',
+    );
+    expect(
+      root.querySelector<HTMLInputElement>('#dureeInterruptionHeures')!.getAttribute('step'),
+    ).toBe('any');
+
+    const duree = root.querySelector<HTMLInputElement>('#dureeInterruptionHeures')!;
+    duree.value = '4.25';
+    duree.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(root.querySelector('#classification')!.textContent).toContain(
+      'INCIDENT DE SÉCURITÉ SIGNIFICATIF',
+    );
+  });
+
+  it('rejette une catégorie invalide au lieu de faire échouer la lecture du formulaire', () => {
+    const root = document.body;
+    mountApp(root);
+    const categorie = root.querySelector<HTMLSelectElement>('#categorie')!;
+    Object.defineProperty(categorie, 'value', { value: 'inexistant', configurable: true });
+    const clickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => {});
+    expect(() =>
+      root.querySelector<HTMLButtonElement>('#json')!.click(),
+    ).not.toThrow();
+    expect(clickSpy).toHaveBeenCalledOnce();
+    clickSpy.mockRestore();
+  });
 });

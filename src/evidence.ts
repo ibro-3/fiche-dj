@@ -19,5 +19,5 @@ const CATEGORY_ITEMS: Record<IncidentCategory, string[]> = {
 };
 
 export function buildEvidenceChecklist(input: DeclarationInput): string[] {
-  return [...BASE_ITEMS, ...CATEGORY_ITEMS[input.categorie]];
+  return [...BASE_ITEMS, ...(CATEGORY_ITEMS[input.categorie] ?? [])];
 }

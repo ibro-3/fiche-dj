@@ -15,7 +15,6 @@ import {
 import { SCENARIOS } from './scenarios';
 
 type Langue = 'fr' | 'so';
-let langueCourante: Langue = 'fr';
 
 function escapeHtml(value: string): string {
   return value
@@ -36,21 +35,29 @@ function listeHtml(items: string[]): string {
   return items.map((item) => `<li>${escapeHtml(item)}</li>`).join('');
 }
 
-function label(key: string, langue: Langue = langueCourante): string {
+function label(key: string, langue: Langue): string {
   return UI_LABELS[langue][key] ?? key;
 }
 
 export function readForm(root: HTMLElement): DeclarationInput {
   const brutDuree = champ<HTMLInputElement>(root, 'dureeInterruptionHeures').value.trim();
+  const categorieBrute = champ<HTMLSelectElement>(root, 'categorie').value;
+  const categorie = INCIDENT_CATEGORIES.some((c) => c.id === categorieBrute)
+    ? (categorieBrute as DeclarationInput['categorie'])
+    : INCIDENT_CATEGORIES[0].id;
+  const sensiblesBrut = champ<HTMLSelectElement>(root, 'donneesSensibles').value;
+  const donneesSensibles: YesNoUnknown =
+    sensiblesBrut === 'oui' || sensiblesBrut === 'non' || sensiblesBrut === 'inconnu'
+      ? sensiblesBrut
+      : 'inconnu';
   return {
     organisation: champ<HTMLInputElement>(root, 'organisation').value,
     isOiv: champ<HTMLInputElement>(root, 'isOiv').checked,
     serviceImpacte: champ<HTMLInputElement>(root, 'serviceImpacte').value,
-    categorie: champ<HTMLSelectElement>(root, 'categorie').value as DeclarationInput['categorie'],
+    categorie,
     dateHeureUtc3: champ<HTMLInputElement>(root, 'dateHeureUtc3').value,
     dureeInterruptionHeures: brutDuree === '' ? Number.NaN : Number(brutDuree),
-    donneesSensibles: champ<HTMLSelectElement>(root, 'donneesSensibles')
-      .value as YesNoUnknown,
+    donneesSensibles,
     perimetre: champ<HTMLInputElement>(root, 'perimetre').value,
     contact: champ<HTMLInputElement>(root, 'contact').value,
     actionsImmediatees: champ<HTMLTextAreaElement>(root, 'actionsImmediatees').value,
@@ -98,7 +105,6 @@ export function applyScenario(root: HTMLElement, scenarioId: string): void {
 }
 
 function appliquerLangue(root: HTMLElement, langue: Langue): void {
-  langueCourante = langue;
   document.documentElement.lang = langue;
   root.querySelectorAll<HTMLElement>('[data-i18n]').forEach((element) => {
     const cle = element.dataset.i18n;
@@ -115,12 +121,14 @@ function appliquerLangue(root: HTMLElement, langue: Langue): void {
 }
 
 export function mountApp(root: HTMLElement): void {
+  const fr = (cle: string): string => label(cle, 'fr');
+  document.documentElement.lang = 'fr';
   root.innerHTML = `
     <div class="wrap">
       <header class="entete">
         <div>
-          <h1 data-i18n="titre">${escapeHtml(label('titre'))}</h1>
-          <p class="sous-titre" data-i18n="sousTitre">${escapeHtml(label('sousTitre'))}</p>
+          <h1 data-i18n="titre">${escapeHtml(fr('titre'))}</h1>
+          <p class="sous-titre" data-i18n="sousTitre">${escapeHtml(fr('sousTitre'))}</p>
         </div>
         <div class="langue" role="group" aria-label="Langue / Luqadda">
           <button type="button" id="langue-fr" class="bouton-second">FR</button>
@@ -129,7 +137,7 @@ export function mountApp(root: HTMLElement): void {
       </header>
 
       <section id="scenarios" class="panneau" aria-labelledby="titre-scenarios">
-        <h2 id="titre-scenarios" data-i18n="scenarios">${escapeHtml(label('scenarios'))}</h2>
+        <h2 id="titre-scenarios" data-i18n="scenarios">${escapeHtml(fr('scenarios'))}</h2>
         <div class="boutons">
           ${SCENARIOS.map(
             (s) =>
@@ -139,22 +147,22 @@ export function mountApp(root: HTMLElement): void {
       </section>
 
       <section id="formulaire" class="panneau" aria-labelledby="titre-formulaire">
-        <h2 id="titre-formulaire">Déclaration</h2>
+        <h2 id="titre-formulaire" data-i18n="declaration">${escapeHtml(fr('declaration'))}</h2>
         <div class="grille">
           <div class="champ">
-            <label for="organisation" data-i18n="organisation">${escapeHtml(label('organisation'))}</label>
+            <label for="organisation" data-i18n="organisation">${escapeHtml(fr('organisation'))}</label>
             <input id="organisation" name="organisation" type="text" autocomplete="organization" />
           </div>
           <div class="champ champ-check">
             <input id="isOiv" name="isOiv" type="checkbox" />
-            <label for="isOiv" data-i18n="isOiv">${escapeHtml(label('isOiv'))}</label>
+            <label for="isOiv" data-i18n="isOiv">${escapeHtml(fr('isOiv'))}</label>
           </div>
           <div class="champ">
-            <label for="serviceImpacte" data-i18n="serviceImpacte">${escapeHtml(label('serviceImpacte'))}</label>
+            <label for="serviceImpacte" data-i18n="serviceImpacte">${escapeHtml(fr('serviceImpacte'))}</label>
             <input id="serviceImpacte" name="serviceImpacte" type="text" />
           </div>
           <div class="champ">
-            <label for="categorie" data-i18n="categorie">${escapeHtml(label('categorie'))}</label>
+            <label for="categorie" data-i18n="categorie">${escapeHtml(fr('categorie'))}</label>
             <select id="categorie" name="categorie">
               ${INCIDENT_CATEGORIES.map(
                 (c) =>
@@ -163,59 +171,59 @@ export function mountApp(root: HTMLElement): void {
             </select>
           </div>
           <div class="champ">
-            <label for="dateHeureUtc3" data-i18n="dateHeureUtc3">${escapeHtml(label('dateHeureUtc3'))}</label>
+            <label for="dateHeureUtc3" data-i18n="dateHeureUtc3">${escapeHtml(fr('dateHeureUtc3'))}</label>
             <input id="dateHeureUtc3" name="dateHeureUtc3" type="datetime-local" />
           </div>
           <div class="champ">
-            <label for="dureeInterruptionHeures" data-i18n="dureeInterruptionHeures">${escapeHtml(label('dureeInterruptionHeures'))}</label>
-            <input id="dureeInterruptionHeures" name="dureeInterruptionHeures" type="number" min="0" step="0.1" inputmode="decimal" />
+            <label for="dureeInterruptionHeures" data-i18n="dureeInterruptionHeures">${escapeHtml(fr('dureeInterruptionHeures'))}</label>
+            <input id="dureeInterruptionHeures" name="dureeInterruptionHeures" type="number" min="0" step="any" inputmode="decimal" />
           </div>
           <div class="champ">
-            <label for="donneesSensibles" data-i18n="donneesSensibles">${escapeHtml(label('donneesSensibles'))}</label>
+            <label for="donneesSensibles" data-i18n="donneesSensibles">${escapeHtml(fr('donneesSensibles'))}</label>
             <select id="donneesSensibles" name="donneesSensibles">
-              <option value="non" data-yn="non">${escapeHtml(label('non'))}</option>
-              <option value="oui" data-yn="oui">${escapeHtml(label('oui'))}</option>
-              <option value="inconnu" data-yn="inconnu">${escapeHtml(label('inconnu'))}</option>
+              <option value="non" data-yn="non">${escapeHtml(fr('non'))}</option>
+              <option value="oui" data-yn="oui">${escapeHtml(fr('oui'))}</option>
+              <option value="inconnu" data-yn="inconnu">${escapeHtml(fr('inconnu'))}</option>
             </select>
           </div>
           <div class="champ">
-            <label for="perimetre" data-i18n="perimetre">${escapeHtml(label('perimetre'))}</label>
+            <label for="perimetre" data-i18n="perimetre">${escapeHtml(fr('perimetre'))}</label>
             <input id="perimetre" name="perimetre" type="text" />
           </div>
           <div class="champ">
-            <label for="contact" data-i18n="contact">${escapeHtml(label('contact'))}</label>
+            <label for="contact" data-i18n="contact">${escapeHtml(fr('contact'))}</label>
             <input id="contact" name="contact" type="text" />
           </div>
           <div class="champ champ-plein">
-            <label for="actionsImmediatees" data-i18n="actionsImmediatees">${escapeHtml(label('actionsImmediatees'))}</label>
+            <label for="actionsImmediatees" data-i18n="actionsImmediatees">${escapeHtml(fr('actionsImmediatees'))}</label>
             <textarea id="actionsImmediatees" name="actionsImmediatees" rows="2"></textarea>
           </div>
         </div>
       </section>
 
-      <section id="resultat" class="panneau resultat" aria-live="polite">
-        <h2 data-i18n="classification">${escapeHtml(label('classification'))}</h2>
-        <p id="classification" class="qualification"></p>
-        <h3 data-i18n="regles">${escapeHtml(label('regles'))}</h3>
+      <section id="resultat" class="panneau resultat">
+        <h2 data-i18n="classification">${escapeHtml(fr('classification'))}</h2>
+        <p id="classification" class="qualification" aria-live="polite"></p>
+        <h3 data-i18n="regles">${escapeHtml(fr('regles'))}</h3>
         <ul id="regles"></ul>
-        <h3 data-i18n="preuves">${escapeHtml(label('preuves'))}</h3>
+        <h3 data-i18n="preuves">${escapeHtml(fr('preuves'))}</h3>
         <ul id="preuves"></ul>
       </section>
 
       <section id="actions" class="panneau">
         <div class="boutons">
-          <button type="button" id="imprimer" class="bouton-principal" data-i18n="imprimer">${escapeHtml(label('imprimer'))}</button>
-          <button type="button" id="json" class="bouton-second" data-i18n="json">${escapeHtml(label('json'))}</button>
-          <button type="button" id="courriel" class="bouton-second" data-i18n="courriel">${escapeHtml(label('courriel'))}</button>
-          <button type="button" id="copier" class="bouton-second" data-i18n="copier">${escapeHtml(label('copier'))}</button>
+          <button type="button" id="imprimer" class="bouton-principal" data-i18n="imprimer">${escapeHtml(fr('imprimer'))}</button>
+          <button type="button" id="json" class="bouton-second" data-i18n="json">${escapeHtml(fr('json'))}</button>
+          <button type="button" id="courriel" class="bouton-second" data-i18n="courriel">${escapeHtml(fr('courriel'))}</button>
+          <button type="button" id="copier" class="bouton-second" data-i18n="copier">${escapeHtml(fr('copier'))}</button>
         </div>
         <div id="bloc-courriel" hidden>
           <p id="destinataire" class="destinataire"></p>
-          <label for="brouillon">Brouillon de courriel</label>
+          <label for="brouillon" data-i18n="brouillon">${escapeHtml(fr('brouillon'))}</label>
           <textarea id="brouillon" rows="10" readonly></textarea>
         </div>
         <p id="statut-copie" class="statut" role="status" aria-live="polite"></p>
-        <p class="avertissement" data-i18n="avertissement">${escapeHtml(label('avertissement'))}</p>
+        <p class="avertissement" data-i18n="avertissement">${escapeHtml(fr('avertissement'))}</p>
         <p class="avertissement">DJ-CERT : ${escapeHtml(DJ_CERT_CHANNEL.email)} · ${escapeHtml(DJ_CERT_CHANNEL.phone)}</p>
       </section>
 

@@ -49,6 +49,8 @@ export const DJ_CERT_CHANNEL = {
 export const UI_LABELS: Record<'fr' | 'so', Record<string, string>> = {
   fr: {
     titre: 'Fiche-DJ — Assistant de déclaration d’incident',
+    declaration: 'Déclaration',
+    brouillon: 'Brouillon de courriel',
     sousTitre:
       'Outil d’aide indépendant, non officiel : préparez votre déclaration pour DJ-CERT sans rien oublier.',
     organisation: 'Organisme / structure',
@@ -78,6 +80,8 @@ export const UI_LABELS: Record<'fr' | 'so', Record<string, string>> = {
   },
   so: {
     titre: 'Fiche-DJ — Kaaliyaha warbixinta dhacdada',
+    declaration: 'Warbixin',
+    brouillon: 'Qoraalka iimeylka',
     sousTitre:
       'Qalab madax-bannaan oo aan rasmi ahayn: u diyaari warbixintaada DJ-CERT adoon waxba ilaawin.',
     organisation: 'Hay’adda / Ururka',
