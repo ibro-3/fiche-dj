@@ -79,4 +79,51 @@ describe('interface Fiche-DJ', () => {
     const apres = root.querySelector('label[for="organisation"]')!.textContent;
     expect(apres).not.toBe(avant);
   });
+
+  it('imprime la fiche avec son titre et la mention « outil d’aide indépendant, non officiel »', () => {
+    const root = document.body;
+    mountApp(root);
+    const imprimable = root.querySelector('#print-fiche')!;
+    expect(imprimable.querySelector('h1')).not.toBeNull();
+    expect(imprimable.textContent).toContain('Fiche de déclaration d\'incident');
+    expect(imprimable.textContent).toContain('Outil d’aide indépendant, non officiel');
+    expect(imprimable.textContent).toContain('PGP');
+  });
+
+  it('copie le brouillon avec un repli hors ligne et un retour visible', () => {
+    const root = document.body;
+    mountApp(root);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: undefined,
+      configurable: true,
+    });
+    const execCommand = vi.fn(() => true);
+    Object.defineProperty(document, 'execCommand', {
+      value: execCommand,
+      configurable: true,
+    });
+
+    root.querySelector<HTMLButtonElement>('#copier')!.click();
+    expect(execCommand).toHaveBeenCalledWith('copy');
+    expect(root.querySelector('#statut-copie')!.textContent).toContain('Brouillon copié');
+  });
+
+  it('affiche un message de secours si la copie échoue sans rejet non traité', async () => {
+    const root = document.body;
+    mountApp(root);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: vi.fn().mockRejectedValue(new Error('refusé')) },
+      configurable: true,
+    });
+    Object.defineProperty(document, 'execCommand', {
+      value: vi.fn(() => false),
+      configurable: true,
+    });
+
+    root.querySelector<HTMLButtonElement>('#copier')!.click();
+    await Promise.resolve();
+    expect(root.querySelector('#statut-copie')!.textContent).toContain(
+      'Copie impossible',
+    );
+  });
 });

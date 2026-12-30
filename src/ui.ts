@@ -3,7 +3,7 @@ import {
   buildFiche,
   buildJsonExport,
   buildMailDraft,
-  renderPrintableFiche,
+  renderPrintableBody,
 } from './fiche';
 import {
   DJ_CERT_CHANNEL,
@@ -73,8 +73,7 @@ export function renderResult(root: HTMLElement): void {
   champ(root, 'regles').innerHTML = listeHtml(classification.regles);
   champ(root, 'preuves').innerHTML = listeHtml(fiche.elementsDePreuve);
 
-  const tableau = renderPrintableFiche(fiche).match(/<table>[\s\S]*<\/table>/)?.[0] ?? '';
-  champ(root, 'print-fiche').innerHTML = tableau;
+  champ(root, 'print-fiche').innerHTML = renderPrintableBody(fiche);
   champ<HTMLTextAreaElement>(root, 'brouillon').value = brouillon.body;
   champ(root, 'destinataire').textContent = `${brouillon.to} — ${brouillon.subject}`;
 }
@@ -215,6 +214,7 @@ export function mountApp(root: HTMLElement): void {
           <label for="brouillon">Brouillon de courriel</label>
           <textarea id="brouillon" rows="10" readonly></textarea>
         </div>
+        <p id="statut-copie" class="statut" role="status" aria-live="polite"></p>
         <p class="avertissement" data-i18n="avertissement">${escapeHtml(label('avertissement'))}</p>
         <p class="avertissement">DJ-CERT : ${escapeHtml(DJ_CERT_CHANNEL.email)} · ${escapeHtml(DJ_CERT_CHANNEL.phone)}</p>
       </section>
@@ -243,9 +243,25 @@ export function mountApp(root: HTMLElement): void {
     bloc.hidden = !bloc.hidden;
     renderResult(root);
   });
-  root.querySelector('#copier')!.addEventListener('click', () => {
-    const texte = champ<HTMLTextAreaElement>(root, 'brouillon').value;
-    navigator.clipboard?.writeText(texte);
+  root.querySelector('#copier')!.addEventListener('click', async () => {
+    const zone = champ<HTMLTextAreaElement>(root, 'brouillon');
+    const statut = champ(root, 'statut-copie');
+    let copie = false;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(zone.value);
+        copie = true;
+      } else {
+        zone.focus();
+        zone.select();
+        copie = typeof document.execCommand === 'function' && document.execCommand('copy');
+      }
+    } catch {
+      copie = false;
+    }
+    statut.textContent = copie
+      ? 'Brouillon copié.'
+      : 'Copie impossible : sélectionnez le texte du brouillon et copiez-le manuellement.';
   });
 
   applyScenario(root, SCENARIOS[0].id);

@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { Classification } from '../src/classifier';
 import type { DeclarationInput } from '../src/model';
-import { buildFiche, buildJsonExport, buildMailDraft, renderPrintableFiche } from '../src/fiche';
+import {
+  buildFiche,
+  buildJsonExport,
+  buildMailDraft,
+  renderPrintableBody,
+  renderPrintableFiche,
+} from '../src/fiche';
 
 function makeInput(overrides: Partial<DeclarationInput> = {}): DeclarationInput {
   return {
@@ -75,6 +81,20 @@ describe('exports de la fiche', () => {
     expect(html).not.toContain('<script>alert(1)</script>');
     expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
     expect(JSON.parse(buildJsonExport(fiche))).toEqual(fiche);
+  });
+
+  it('inclut le titre et la mention d’indépendance dans le corps imprimable échappé', () => {
+    const fiche = buildFiche(
+      makeInput({ organisation: '<img src=x onerror=1>' }),
+      makeClassification(),
+    );
+    const corps = renderPrintableBody(fiche);
+    expect(corps).toContain('<h1>');
+    expect(corps).toContain('Fiche de déclaration d&#39;incident');
+    expect(corps).toContain('Outil d’aide indépendant, non officiel');
+    expect(corps).toContain('&lt;img src=x onerror=1&gt;');
+    expect(corps).not.toContain('<img src=x onerror=1>');
+    expect(renderPrintableFiche(fiche)).toContain(corps);
   });
 
   it('prépare un brouillon de courriel sans envoi automatique et cite PGP', () => {

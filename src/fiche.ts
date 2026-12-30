@@ -54,7 +54,7 @@ export function buildFiche(
   };
 }
 
-export function renderPrintableFiche(fiche: FicheExport): string {
+export function renderPrintableBody(fiche: FicheExport): string {
   const lignes = Object.entries(fiche.champs)
     .map(
       ([cle, valeur]) =>
@@ -62,6 +62,14 @@ export function renderPrintableFiche(fiche: FicheExport): string {
     )
     .join('\n');
 
+  return `<h1>${escapeHtml(DJ_CERT_CHANNEL.formName)} — préparation assistée (Fiche-DJ)</h1>
+  <table>
+    ${lignes}
+  </table>
+  <p class="notice">Outil d’aide indépendant, non officiel. Vérifier chaque champ avant transmission à ${escapeHtml(DJ_CERT_CHANNEL.email)} (${escapeHtml(DJ_CERT_CHANNEL.phone)}). Chiffrement PGP recommandé. Aucune donnée n’a été envoyée ni conservée par cet outil.</p>`;
+}
+
+export function renderPrintableFiche(fiche: FicheExport): string {
   return `<!doctype html>
 <html lang="fr">
 <head>
@@ -78,11 +86,7 @@ export function renderPrintableFiche(fiche: FicheExport): string {
   </style>
 </head>
 <body>
-  <h1>${escapeHtml(DJ_CERT_CHANNEL.formName)} — préparation assistée (Fiche-DJ)</h1>
-  <table>
-    ${lignes}
-  </table>
-  <p class="notice">Outil d’aide indépendant, non officiel. Vérifier chaque champ avant transmission à ${escapeHtml(DJ_CERT_CHANNEL.email)} (${escapeHtml(DJ_CERT_CHANNEL.phone)}). Chiffrement PGP recommandé. Aucune donnée n’a été envoyée ni conservée par cet outil.</p>
+  ${renderPrintableBody(fiche)}
 </body>
 </html>`;
 }
