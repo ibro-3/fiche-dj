@@ -20,15 +20,16 @@ npm test
 npm run build
 ```
 
-Le dossier `dist/` est une application statique autonome : elle fonctionne hors connexion après chargement, sans serveur, sans compte et sans base de données. **Aucune donnée saisie n'est envoyée ni conservée.** La démonstration utilise exclusivement trois scénarios synthétiques (`Organisme fictif A`, `Organisme fictif B`).
+Le dossier `dist/` est une application statique autonome : elle fonctionne hors connexion après chargement, sans serveur, sans compte et sans base de données. **Aucune donnée saisie n'est envoyée ni conservée.** La démonstration utilise exclusivement cinq scénarios synthétiques (`Organisme fictif A`, `Organisme fictif B`).
 
 ## Fonctionnement
 
-1. Saisir l'incident (7 catégories DJ-CERT, durée d'interruption, atteinte à l'intégrité de données sensibles, statut OIV).
-2. Lire la qualification déterministe et les règles affichées (Art. 3, Loi n° 195/AN/25) : `INCIDENT DE SÉCURITÉ SIGNIFICATIF`, `INCIDENT NON SIGNIFICATIF AU SENS DE L'ART. 3` ou `À VÉRIFIER AVANT DÉCLARATION`.
-3. Consulter la liste de preuves à conserver, puis enregistrer la fiche en PDF (impression du navigateur), exporter en JSON ou préparer un brouillon de courriel à chiffrer avec PGP.
+1. Saisir l'incident selon les rubriques de la fiche Word officielle de DJ-CERT.
+2. Lire la qualification et les règles affichées (Art. 3, Loi n° 195/AN/25) : significatif, non significatif ou à vérifier. Pour un incident en cours, la durée totale **estimée** compte, car la loi vise l'incident « susceptible » de dépasser 4 h.
+3. Si le service est interrompu, suivre le **compte à rebours des 4 heures**.
+4. Consulter la liste de preuves à conserver, puis enregistrer la fiche en PDF (impression du navigateur), exporter en JSON ou préparer un brouillon de courriel à chiffrer avec PGP.
 
-Le passage de 3 h à 5 h sur un OIV fait basculer la qualification : c'est le cœur de la démonstration.
+Une divulgation de données (confidentialité) est signalée « à vérifier » : l'article 3 ne vise expressément que l'intégrité.
 
 ## Langues et accessibilité
 
@@ -40,7 +41,7 @@ Interface en français avec libellés en somali, texte ≥ 16 px, contraste AA, 
 - `docs/research/propositions.md` — recherche préalable et propositions écartées.
 - `docs/dossier/01-note-technique.pdf` — architecture et règles.
 - `docs/dossier/02-cadre-juridique-et-usage.pdf` — correspondance juridique et limites.
-- `docs/dossier/03-essais-et-feuille-de-route.pdf` — scénarios, retours de testeurs et feuille de route.
+- `docs/dossier/03-essais-et-feuille-de-route.pdf` — scénarios, état des essais et feuille de route.
 - `docs/dossier/demo-script.md` — storyboard de la vidéo ≤ 5 min et script de pitch 7 min.
 
 **Dépôt de code :** https://github.com/ibro-3/fiche-dj (public).

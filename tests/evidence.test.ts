@@ -1,20 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { INCIDENT_CATEGORIES, type DeclarationInput } from '../src/model';
+import { makeInput as makeBase } from './fixture';
 import { buildEvidenceChecklist } from '../src/evidence';
 
 function makeInput(categorie: DeclarationInput['categorie']): DeclarationInput {
-  return {
-    organisation: 'Organisme fictif A',
-    isOiv: true,
-    serviceImpacte: 'Portail de service fictif',
-    categorie,
-    dateHeureUtc3: '2026-12-30T14:30',
-    dureeInterruptionHeures: 3,
-    donneesSensibles: 'non',
-    perimetre: 'Serveur de démonstration',
-    contact: 'admin@exemple.invalide',
-    actionsImmediatees: 'Isolation du serveur',
-  };
+  return makeBase({ categorie });
 }
 
 const BASE_ITEMS = [
@@ -32,9 +22,9 @@ describe('buildEvidenceChecklist', () => {
     expect(result).toContain('Enregistrer le SMS ou l’en-tête du courriel complet');
   });
 
-  it('ajoute les éléments de restauration pour un ransomware', () => {
+  it('ajoute les éléments de rançon pour un ransomware', () => {
     expect(buildEvidenceChecklist(makeInput('ransomware'))).toContain(
-      'Conserver un échantillon chiffré et la note de restauration',
+      'Conserver un échantillon chiffré et la note de rançon',
     );
   });
 
@@ -44,7 +34,7 @@ describe('buildEvidenceChecklist', () => {
     );
   });
 
-  it('ne produit aucun doublon pour les 7 catégories', () => {
+  it('ne produit aucun doublon pour les 9 catégories', () => {
     for (const category of INCIDENT_CATEGORIES) {
       const result = buildEvidenceChecklist(makeInput(category.id));
       expect(new Set(result).size).toBe(result.length);

@@ -1,22 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { DeclarationInput } from '../src/model';
 import { classifyIncident } from '../src/classifier';
-
-function makeInput(overrides: Partial<DeclarationInput> = {}): DeclarationInput {
-  return {
-    organisation: 'Organisme fictif A',
-    isOiv: true,
-    serviceImpacte: 'Portail de service fictif',
-    categorie: 'perte_de_service',
-    dateHeureUtc3: '2026-12-30T14:30',
-    dureeInterruptionHeures: 3,
-    donneesSensibles: 'non',
-    perimetre: 'Serveur de démonstration',
-    contact: 'admin@exemple.invalide',
-    actionsImmediatees: 'Isolation du serveur',
-    ...overrides,
-  };
-}
+import { makeInput } from './fixture';
 
 describe('classifyIncident — Loi 195 Art. 3', () => {
   it('ne qualifie pas un incident OIV de 3 h sans données sensibles', () => {
@@ -75,5 +59,54 @@ describe('classifyIncident — Loi 195 Art. 3', () => {
       expect(result.aVerifier).toBe(true);
       expect(result.regles.join(' ')).toContain('durée invalide');
     }
+  });
+
+  it('reste significatif quand la durée suffit, même si l’état des données est inconnu', () => {
+    const result = classifyIncident(
+      makeInput({ dureeInterruptionHeures: 8, donneesSensibles: 'inconnu' }),
+    );
+    expect(result.significant).toBe(true);
+    expect(result.aVerifier).toBe(false);
+  });
+
+  it('reste significatif quand l’intégrité est atteinte, même si la durée est invalide', () => {
+    const result = classifyIncident(
+      makeInput({ dureeInterruptionHeures: Number.NaN, donneesSensibles: 'oui' }),
+    );
+    expect(result.significant).toBe(true);
+    expect(result.aVerifier).toBe(false);
+  });
+
+  it('qualifie dès maintenant un incident OIV en cours estimé à plus de 4 h', () => {
+    const enCours = { etatIncident: 'en_cours', dureeInterruptionHeures: 1 } as const;
+    const result = classifyIncident(makeInput({ ...enCours, dureeEstimeeHeures: 6 }));
+    expect(result.significant).toBe(true);
+    expect(result.regles.join(' ')).toContain('susceptible');
+    expect(classifyIncident(makeInput({ ...enCours, dureeEstimeeHeures: 4 }))).toMatchObject({
+      significant: false,
+      aVerifier: false,
+    });
+  });
+
+  it('demande une vérification si la durée totale d’un incident en cours est inconnue', () => {
+    expect(
+      classifyIncident(makeInput({ etatIncident: 'en_cours', dureeInterruptionHeures: 1 })),
+    ).toMatchObject({ significant: false, aVerifier: true });
+  });
+
+  it('ignore l’estimation pour un incident passé ou un organisme non-OIV', () => {
+    expect(classifyIncident(makeInput({ dureeEstimeeHeures: 6 })).significant).toBe(false);
+    expect(
+      classifyIncident(
+        makeInput({ isOiv: false, etatIncident: 'en_cours', dureeEstimeeHeures: 6 }),
+      ).significant,
+    ).toBe(false);
+  });
+
+  it('ne confond pas divulgation (confidentialité) et atteinte à l’intégrité', () => {
+    const result = classifyIncident(makeInput({ donneesDivulguees: 'oui' }));
+    expect(result.significant).toBe(false);
+    expect(result.aVerifier).toBe(true);
+    expect(result.regles.join(' ')).toContain('confidentialité');
   });
 });

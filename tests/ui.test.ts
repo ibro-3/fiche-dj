@@ -1,10 +1,54 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { applyScenario, mountApp } from '../src/ui';
 
 describe('interface Fiche-DJ', () => {
   beforeEach(() => {
     document.body.innerHTML = '';
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('fait avancer le compte à rebours et bascule au passage des 4 heures', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-31T12:00:00+03:00'));
+    const root = document.body;
+    mountApp(root);
+    expect(root.querySelector<HTMLElement>('#compte')!.hidden).toBe(true);
+
+    applyScenario(root, 'panne-en-cours');
+    expect(root.querySelector<HTMLElement>('#compte')!.hidden).toBe(false);
+    expect(root.querySelector('#chrono')!.textContent).toBe('03:00:00');
+    expect(root.querySelector('#chrono-message')!.textContent).toContain('Dépassement prévu');
+
+    const estimee = root.querySelector<HTMLInputElement>('#dureeEstimeeHeures')!;
+    estimee.value = '3';
+    estimee.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(root.querySelector('#classification')!.textContent).toContain('NON SIGNIFICATIF');
+
+    vi.advanceTimersByTime(1000);
+    expect(root.querySelector('#chrono')!.textContent).toBe('02:59:59');
+    vi.setSystemTime(new Date('2026-12-31T15:00:00+03:00'));
+    vi.advanceTimersByTime(1000);
+    expect(root.querySelector<HTMLElement>('#compte')!.dataset.etat).toBe('depasse');
+    expect(root.querySelector('#classification')!.textContent).toContain(
+      'INCIDENT DE SÉCURITÉ SIGNIFICATIF',
+    );
+  });
+
+  it('arrête le compte à rebours et rend la durée modifiable pour un incident passé', () => {
+    const root = document.body;
+    mountApp(root);
+    applyScenario(root, 'panne-en-cours');
+    const duree = root.querySelector<HTMLInputElement>('#dureeInterruptionHeures')!;
+    expect(duree.readOnly).toBe(true);
+    const etat = root.querySelector<HTMLSelectElement>('#etatIncident')!;
+    etat.value = 'passe';
+    etat.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(root.querySelector<HTMLElement>('#compte')!.hidden).toBe(true);
+    expect(duree.readOnly).toBe(false);
   });
 
   it('charge un scénario et affiche la qualification correspondante', () => {

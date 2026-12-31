@@ -1,5 +1,13 @@
 import { classifyIncident } from './classifier';
 import {
+  compteARebours,
+  dureeValide,
+  formaterChrono,
+  formaterHeures,
+  heuresEcoulees,
+  SEUIL_HEURES,
+} from './duree';
+import {
   buildFiche,
   buildJsonExport,
   buildMailDraft,
@@ -12,7 +20,7 @@ import {
   type DeclarationInput,
   type YesNoUnknown,
 } from './model';
-import { SCENARIOS } from './scenarios';
+import { SCENARIOS, donneesScenario } from './scenarios';
 
 type Langue = 'fr' | 'so';
 
@@ -39,44 +47,134 @@ function label(key: string, langue: Langue): string {
   return UI_LABELS[langue][key] ?? key;
 }
 
-export function readForm(root: HTMLElement): DeclarationInput {
-  const brutDuree = champ<HTMLInputElement>(root, 'dureeInterruptionHeures').value.trim();
-  const categorieBrute = champ<HTMLSelectElement>(root, 'categorie').value;
+function valeur(root: HTMLElement, id: string): string {
+  return champ<HTMLInputElement>(root, id).value;
+}
+
+function nombre(root: HTMLElement, id: string): number {
+  const brut = valeur(root, id).trim();
+  return brut === '' ? Number.NaN : Number(brut);
+}
+
+function ouiNonInconnu(root: HTMLElement, id: string): YesNoUnknown {
+  const brut = valeur(root, id);
+  return brut === 'oui' || brut === 'non' ? brut : 'inconnu';
+}
+
+/** Le chronomètre ne tourne que si le service est encore coupé. */
+function interruptionEnCours(root: HTMLElement): boolean {
+  return (
+    valeur(root, 'etatIncident') === 'en_cours' &&
+    champ<HTMLInputElement>(root, 'interruptionEnCours').checked
+  );
+}
+
+export function readForm(root: HTMLElement, maintenant = Date.now()): DeclarationInput {
+  const categorieBrute = valeur(root, 'categorie');
   const categorie = INCIDENT_CATEGORIES.some((c) => c.id === categorieBrute)
     ? (categorieBrute as DeclarationInput['categorie'])
     : INCIDENT_CATEGORIES[0].id;
-  const sensiblesBrut = champ<HTMLSelectElement>(root, 'donneesSensibles').value;
-  const donneesSensibles: YesNoUnknown =
-    sensiblesBrut === 'oui' || sensiblesBrut === 'non' || sensiblesBrut === 'inconnu'
-      ? sensiblesBrut
-      : 'inconnu';
+  const dateHeureUtc3 = valeur(root, 'dateHeureUtc3');
   return {
-    organisation: champ<HTMLInputElement>(root, 'organisation').value,
+    organisation: valeur(root, 'organisation'),
+    responsable: valeur(root, 'responsable'),
+    fonction: valeur(root, 'fonction'),
+    email: valeur(root, 'email'),
+    telephone: valeur(root, 'telephone'),
+    dateDetectionUtc3: valeur(root, 'dateDetectionUtc3'),
+    etatIncident: valeur(root, 'etatIncident') === 'en_cours' ? 'en_cours' : 'passe',
     isOiv: champ<HTMLInputElement>(root, 'isOiv').checked,
-    serviceImpacte: champ<HTMLInputElement>(root, 'serviceImpacte').value,
+    serviceImpacte: valeur(root, 'serviceImpacte'),
     categorie,
-    dateHeureUtc3: champ<HTMLInputElement>(root, 'dateHeureUtc3').value,
-    dureeInterruptionHeures: brutDuree === '' ? Number.NaN : Number(brutDuree),
-    donneesSensibles,
-    perimetre: champ<HTMLInputElement>(root, 'perimetre').value,
-    contact: champ<HTMLInputElement>(root, 'contact').value,
-    actionsImmediatees: champ<HTMLTextAreaElement>(root, 'actionsImmediatees').value,
+    dateHeureUtc3,
+    dureeInterruptionHeures: interruptionEnCours(root)
+      ? heuresEcoulees(dateHeureUtc3, maintenant)
+      : nombre(root, 'dureeInterruptionHeures'),
+    dureeEstimeeHeures: nombre(root, 'dureeEstimeeHeures'),
+    donneesSensibles: ouiNonInconnu(root, 'donneesSensibles'),
+    donneesDivulguees: ouiNonInconnu(root, 'donneesDivulguees'),
+    perimetre: valeur(root, 'perimetre'),
+    description: valeur(root, 'description'),
+    endommagement: valeur(root, 'endommagement'),
+    perteFinanciere: valeur(root, 'perteFinanciere'),
+    atteintePersonnes: valeur(root, 'atteintePersonnes'),
+    typesPreuves: valeur(root, 'typesPreuves'),
+    actionsImmediatees: valeur(root, 'actionsImmediatees'),
   };
 }
 
-export function renderResult(root: HTMLElement): void {
-  const input = readForm(root);
+function messageCompte(etat: string, input: DeclarationInput): string {
+  if (etat === 'indisponible') {
+    return 'Indiquez un début d’interruption valide et non futur pour lancer le compte à rebours.';
+  }
+  if (!input.isOiv) {
+    return 'Organisme non-OIV : repère opérationnel seulement, le seuil légal de l’Art. 3 ne s’applique pas.';
+  }
+  if (etat === 'depasse') {
+    return 'Seuil de 4 heures dépassé : notifier sans délai (Art. 13, Loi n° 195/AN/25).';
+  }
+  if (dureeValide(input.dureeEstimeeHeures) && input.dureeEstimeeHeures > SEUIL_HEURES) {
+    return `Dépassement prévu (durée estimée : ${formaterHeures(input.dureeEstimeeHeures)}) : notifier sans délai, sans attendre la fin du décompte.`;
+  }
+  return etat === 'alerte'
+    ? 'Moins d’une heure avant le seuil : préparez la déclaration et réévaluez la durée estimée.'
+    : 'Seuil non atteint : si un dépassement devient probable, l’incident est déjà significatif.';
+}
+
+export function renderCompteARebours(root: HTMLElement, maintenant = Date.now()): void {
+  const bloc = champ(root, 'compte');
+  const actif = interruptionEnCours(root);
+  bloc.hidden = !actif;
+  if (!actif) return;
+  const compte = compteARebours(valeur(root, 'dateHeureUtc3'), maintenant);
+  bloc.dataset.etat = compte.etat;
+  champ(root, 'chrono').textContent =
+    compte.etat === 'indisponible'
+      ? '--:--:--'
+      : `${compte.etat === 'depasse' ? '+' : ''}${formaterChrono(compte.restantMs)}`;
+  champ(root, 'chrono-message').textContent = messageCompte(
+    compte.etat,
+    readForm(root, maintenant),
+  );
+}
+
+/** Met à jour le texte seulement s'il change, pour ne pas répéter l'annonce aria-live. */
+function ecrire(element: HTMLElement, texte: string): void {
+  if (element.textContent !== texte) element.textContent = texte;
+}
+
+export function renderResult(root: HTMLElement, maintenant = Date.now()): void {
+  const chronoActif = interruptionEnCours(root);
+  const champDuree = champ<HTMLInputElement>(root, 'dureeInterruptionHeures');
+  const input = readForm(root, maintenant);
+  champ<HTMLInputElement>(root, 'interruptionEnCours').disabled =
+    input.etatIncident !== 'en_cours';
+  champ<HTMLInputElement>(root, 'dureeEstimeeHeures').disabled =
+    input.etatIncident !== 'en_cours';
+  champDuree.readOnly = chronoActif;
+  if (chronoActif) {
+    champDuree.value = dureeValide(input.dureeInterruptionHeures)
+      ? String(Math.floor(input.dureeInterruptionHeures * 100) / 100)
+      : '';
+  }
+  renderCompteARebours(root, maintenant);
   const classification = classifyIncident(input);
   const fiche = buildFiche(input, classification);
   const brouillon = buildMailDraft(fiche);
 
-  const qualification = classification.aVerifier
-    ? 'À VÉRIFIER AVANT DÉCLARATION'
-    : classification.significant
-      ? 'INCIDENT DE SÉCURITÉ SIGNIFICATIF'
+  const qualification = classification.significant
+    ? 'INCIDENT DE SÉCURITÉ SIGNIFICATIF — NOTIFIER SANS DÉLAI'
+    : classification.aVerifier
+      ? 'QUALIFICATION À VÉRIFIER — CONTACTER DJ-CERT SANS ATTENDRE'
       : 'INCIDENT NON SIGNIFICATIF AU SENS DE L’ART. 3';
 
-  champ(root, 'classification').textContent = qualification;
+  const blocQualification = champ(root, 'classification');
+  blocQualification.dataset.etat = classification.significant
+    ? 'significatif'
+    : classification.aVerifier
+      ? 'a_verifier'
+      : 'non_significatif';
+  ecrire(blocQualification, qualification);
   champ(root, 'regles').innerHTML = listeHtml(classification.regles);
   champ(root, 'preuves').innerHTML = listeHtml(fiche.elementsDePreuve);
 
@@ -88,19 +186,14 @@ export function renderResult(root: HTMLElement): void {
 export function applyScenario(root: HTMLElement, scenarioId: string): void {
   const scenario = SCENARIOS.find((s) => s.id === scenarioId);
   if (!scenario) return;
-  const i = scenario.input;
-  champ<HTMLInputElement>(root, 'organisation').value = i.organisation;
+  const i = donneesScenario(scenario, Date.now());
+  const enDirect = scenario.debutIlYAHeures !== undefined;
+  for (const [id, contenu] of Object.entries(i)) {
+    if (id === 'isOiv') continue;
+    champ<HTMLInputElement>(root, id).value = Number.isNaN(contenu) ? '' : String(contenu);
+  }
   champ<HTMLInputElement>(root, 'isOiv').checked = i.isOiv;
-  champ<HTMLInputElement>(root, 'serviceImpacte').value = i.serviceImpacte;
-  champ<HTMLSelectElement>(root, 'categorie').value = i.categorie;
-  champ<HTMLInputElement>(root, 'dateHeureUtc3').value = i.dateHeureUtc3;
-  champ<HTMLInputElement>(root, 'dureeInterruptionHeures').value = String(
-    i.dureeInterruptionHeures,
-  );
-  champ<HTMLSelectElement>(root, 'donneesSensibles').value = i.donneesSensibles;
-  champ<HTMLInputElement>(root, 'perimetre').value = i.perimetre;
-  champ<HTMLInputElement>(root, 'contact').value = i.contact;
-  champ<HTMLTextAreaElement>(root, 'actionsImmediatees').value = i.actionsImmediatees;
+  champ<HTMLInputElement>(root, 'interruptionEnCours').checked = enDirect;
   renderResult(root);
 }
 
@@ -120,8 +213,33 @@ function appliquerLangue(root: HTMLElement, langue: Langue): void {
   renderResult(root);
 }
 
+let minuterie: ReturnType<typeof setInterval> | undefined;
+
 export function mountApp(root: HTMLElement): void {
   const fr = (cle: string): string => label(cle, 'fr');
+  const texte = (cle: string): string => `data-i18n="${cle}">${escapeHtml(fr(cle))}`;
+  const saisie = (id: string, attributs = 'type="text"', aide = ''): string => `
+          <div class="champ">
+            <label for="${id}" ${texte(id)}</label>
+            <input id="${id}" name="${id}" ${attributs} />${aide ? `<small ${texte(aide)}</small>` : ''}
+          </div>`;
+  const zone = (id: string): string => `
+          <div class="champ champ-plein">
+            <label for="${id}" ${texte(id)}</label>
+            <textarea id="${id}" name="${id}" rows="2"></textarea>
+          </div>`;
+  const choix = (id: string, options: string[]): string => `
+          <div class="champ">
+            <label for="${id}" ${texte(id)}</label>
+            <select id="${id}" name="${id}">${options
+              .map((o) => `<option value="${o}" data-yn="${o}">${escapeHtml(fr(o))}</option>`)
+              .join('')}</select>
+          </div>`;
+  const coche = (id: string): string => `
+          <div class="champ champ-check">
+            <input id="${id}" name="${id}" type="checkbox" />
+            <label for="${id}" ${texte(id)}</label>
+          </div>`;
   document.documentElement.lang = 'fr';
   root.innerHTML = `
     <div class="wrap">
@@ -148,21 +266,20 @@ export function mountApp(root: HTMLElement): void {
 
       <section id="formulaire" class="panneau" aria-labelledby="titre-formulaire">
         <h2 id="titre-formulaire" data-i18n="declaration">${escapeHtml(fr('declaration'))}</h2>
+        <h3 ${texte('contactTitre')}</h3>
         <div class="grille">
+          ${saisie('organisation', 'type="text" autocomplete="organization"')}
+          ${saisie('responsable')}
+          ${saisie('fonction')}
+          ${saisie('email', 'type="email"')}
+          ${saisie('telephone', 'type="tel"')}
+          ${coche('isOiv')}
+        </div>
+        <h3 ${texte('detailsTitre')}</h3>
+        <div class="grille">
+          ${saisie('dateDetectionUtc3', 'type="datetime-local"')}
           <div class="champ">
-            <label for="organisation" data-i18n="organisation">${escapeHtml(fr('organisation'))}</label>
-            <input id="organisation" name="organisation" type="text" autocomplete="organization" />
-          </div>
-          <div class="champ champ-check">
-            <input id="isOiv" name="isOiv" type="checkbox" />
-            <label for="isOiv" data-i18n="isOiv">${escapeHtml(fr('isOiv'))}</label>
-          </div>
-          <div class="champ">
-            <label for="serviceImpacte" data-i18n="serviceImpacte">${escapeHtml(fr('serviceImpacte'))}</label>
-            <input id="serviceImpacte" name="serviceImpacte" type="text" />
-          </div>
-          <div class="champ">
-            <label for="categorie" data-i18n="categorie">${escapeHtml(fr('categorie'))}</label>
+            <label for="categorie" ${texte('categorie')}</label>
             <select id="categorie" name="categorie">
               ${INCIDENT_CATEGORIES.map(
                 (c) =>
@@ -170,35 +287,34 @@ export function mountApp(root: HTMLElement): void {
               ).join('')}
             </select>
           </div>
-          <div class="champ">
-            <label for="dateHeureUtc3" data-i18n="dateHeureUtc3">${escapeHtml(fr('dateHeureUtc3'))}</label>
-            <input id="dateHeureUtc3" name="dateHeureUtc3" type="datetime-local" />
-          </div>
-          <div class="champ">
-            <label for="dureeInterruptionHeures" data-i18n="dureeInterruptionHeures">${escapeHtml(fr('dureeInterruptionHeures'))}</label>
-            <input id="dureeInterruptionHeures" name="dureeInterruptionHeures" type="number" min="0" step="any" inputmode="decimal" />
-          </div>
-          <div class="champ">
-            <label for="donneesSensibles" data-i18n="donneesSensibles">${escapeHtml(fr('donneesSensibles'))}</label>
-            <select id="donneesSensibles" name="donneesSensibles">
-              <option value="non" data-yn="non">${escapeHtml(fr('non'))}</option>
-              <option value="oui" data-yn="oui">${escapeHtml(fr('oui'))}</option>
-              <option value="inconnu" data-yn="inconnu">${escapeHtml(fr('inconnu'))}</option>
-            </select>
-          </div>
-          <div class="champ">
-            <label for="perimetre" data-i18n="perimetre">${escapeHtml(fr('perimetre'))}</label>
-            <input id="perimetre" name="perimetre" type="text" />
-          </div>
-          <div class="champ">
-            <label for="contact" data-i18n="contact">${escapeHtml(fr('contact'))}</label>
-            <input id="contact" name="contact" type="text" />
-          </div>
-          <div class="champ champ-plein">
-            <label for="actionsImmediatees" data-i18n="actionsImmediatees">${escapeHtml(fr('actionsImmediatees'))}</label>
-            <textarea id="actionsImmediatees" name="actionsImmediatees" rows="2"></textarea>
-          </div>
+          ${choix('etatIncident', ['en_cours', 'passe'])}
+          ${saisie('serviceImpacte')}
+          ${saisie('perimetre')}
+          ${zone('description')}
         </div>
+        <h3 ${texte('impactTitre')}</h3>
+        <div class="grille">
+          ${saisie('dateHeureUtc3', 'type="datetime-local"')}
+          ${saisie('dureeInterruptionHeures', 'type="number" min="0" step="any" inputmode="decimal"')}
+          ${saisie('dureeEstimeeHeures', 'type="number" min="0" step="any" inputmode="decimal"', 'aideEstimee')}
+          ${coche('interruptionEnCours')}
+          ${choix('donneesSensibles', ['non', 'oui', 'inconnu'])}
+          ${choix('donneesDivulguees', ['non', 'oui', 'inconnu'])}
+          ${saisie('endommagement')}
+          ${saisie('perteFinanciere')}
+          ${saisie('atteintePersonnes')}
+        </div>
+        <h3 ${texte('suiteTitre')}</h3>
+        <div class="grille">
+          ${zone('typesPreuves')}
+          ${zone('actionsImmediatees')}
+        </div>
+      </section>
+
+      <section id="compte" class="panneau compte" aria-labelledby="titre-compte" hidden>
+        <h2 id="titre-compte" ${texte('compteTitre')}</h2>
+        <p id="chrono" class="chrono" role="timer"></p>
+        <p id="chrono-message" class="chrono-message"></p>
       </section>
 
       <section id="resultat" class="panneau resultat">
@@ -238,9 +354,13 @@ export function mountApp(root: HTMLElement): void {
   root.querySelector('#formulaire')!.addEventListener('change', () => renderResult(root));
   root.querySelector('#langue-fr')!.addEventListener('click', () => appliquerLangue(root, 'fr'));
   root.querySelector('#langue-so')!.addEventListener('click', () => appliquerLangue(root, 'so'));
-  root.querySelector('#imprimer')!.addEventListener('click', () => window.print());
+  root.querySelector('#imprimer')!.addEventListener('click', () => {
+    renderResult(root);
+    window.print();
+  });
   root.querySelector('#json')!.addEventListener('click', () => {
-    const json = buildJsonExport(buildFiche(readForm(root), classifyIncident(readForm(root))));
+    const input = readForm(root);
+    const json = buildJsonExport(buildFiche(input, classifyIncident(input)));
     const lien = document.createElement('a');
     lien.href = `data:application/json;charset=utf-8,${encodeURIComponent(json)}`;
     lien.download = 'fiche-dj.json';
@@ -273,4 +393,18 @@ export function mountApp(root: HTMLElement): void {
   });
 
   applyScenario(root, SCENARIOS[0].id);
+
+  clearInterval(minuterie);
+  minuterie = setInterval(() => {
+    if (!interruptionEnCours(root)) return;
+    const maintenant = Date.now();
+    renderCompteARebours(root, maintenant);
+    // Requalifie au passage du seuil et à chaque minute, pas à chaque seconde.
+    const { ecouleHeures, etat } = compteARebours(valeur(root, 'dateHeureUtc3'), maintenant);
+    const repere = `${etat}-${Math.floor(ecouleHeures * 60)}`;
+    if (repere !== root.dataset.repere) {
+      root.dataset.repere = repere;
+      renderResult(root, maintenant);
+    }
+  }, 1000);
 }

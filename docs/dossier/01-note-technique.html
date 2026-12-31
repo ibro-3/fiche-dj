@@ -7,7 +7,7 @@
   @page { size: A4; margin: 18mm; }
   body { font-family: system-ui, sans-serif; font-size: 11pt; line-height: 1.45; color: #0b1f3a; }
   h1 { font-size: 17pt; border-bottom: 2px solid #123f75; padding-bottom: .3rem; }
-  h2 { font-size: 12.5pt; color: #123f75; margin-top: 1.2rem; }
+  h2 { break-after: avoid; font-size: 12.5pt; color: #123f75; margin-top: 1.2rem; }
   table { border-collapse: collapse; width: 100%; margin-top: .5rem; }
   th, td { border: 1px solid #9db1c9; padding: .35rem .5rem; text-align: left; vertical-align: top; }
   th { background: #eef3f9; }
@@ -20,23 +20,30 @@
 <p><strong>Objet :</strong> assistant indépendant de préparation de la déclaration d'incident pour DJ-CERT, conforme à la définition légale de l'article 3 de la Loi n° 195/AN/25/9ème L.</p>
 
 <h2>1. Problème</h2>
-<p>Le site du DJ-CERT propose une <em>Fiche de déclaration d'incident</em> à télécharger au format Word puis à transmettre par courriel à <code>signalement@cert.gouv.dj</code>. Par ailleurs, la Loi n° 195/AN/25/9ème L impose aux exploitants d'importance vitale (OIV) de notifier « sans délai » tout incident de sécurité significatif (art. 13), sans outil pour vérifier la qualification légale au moment de la déclaration. Le Code numérique (Loi n° 019/AN/23/9ème L, art. 169) ajoute une obligation de notification de l'opérateur à l'ANC et à l'autorité de régulation, par courrier recommandé avec accusé de réception.</p>
-<p>Ce parcours manualise la saisie, n'include aucun contrôle du seuil de 4 heures ni de l'intégrité des données sensibles, et augmente le risque d'une déclaration incomplète ou tardive.</p>
+<p>Le site du DJ-CERT propose une <em>Fiche de déclaration d'incident</em> à télécharger au format Word puis à transmettre par courriel à <code>signalement@cert.gouv.dj</code>. Par ailleurs, la Loi n° 195/AN/25/9ème L impose aux opérateurs d'importance vitale (OIV) de notifier « sans délai » tout incident de sécurité significatif (art. 13), sans outil pour vérifier la qualification légale au moment de la déclaration. Le Code numérique (Loi n° 019/AN/23/9ème L, art. 169) ajoute, pour les seuls opérateurs de communications électroniques, l'obligation d'informer l'autorité chargée de la cybersécurité et l'Autorité de régulation, par courrier recommandé avec accusé de réception.</p>
+<p>Ce parcours repose sur une saisie manuelle, n'inclut aucun contrôle du seuil de 4 heures ni de l'intégrité des données sensibles, et augmente le risque d'une déclaration incomplète ou tardive.</p>
 
 <h2>2. Architecture</h2>
 <p>Application web statique, sans serveur ni dépendance d'exécution : TypeScript, Vite, modules purs testés par Vitest. Aucun appel réseau, aucun compte, aucune persistance. Une fois chargée, l'interface fonctionne hors connexion — propriété pertinente dans un contexte de coupures de câbles sous-marins et de connectivité variable.</p>
 <table>
   <tr><th>Module</th><th>Responsabilité</th></tr>
-  <tr><td><code>src/model.ts</code></td><td>7 catégories DJ-CERT, champs de la déclaration, libellés FR/SO, coordonnées du canal</td></tr>
-  <tr><td><code>src/classifier.ts</code></td><td>Fonction pure <code>classifyIncident</code> : seuil > 4 h pour un OIV OU atteinte à l'intégrité de données sensibles, avec trace écrite des règles</td></tr>
+  <tr><td><code>src/model.ts</code></td><td>9 types d'incident reliés aux cases de la fiche officielle DJ-CERT, champs de la déclaration, libellés FR/SO, coordonnées du canal</td></tr>
+  <tr><td><code>src/classifier.ts</code></td><td>Fonction pure <code>classifyIncident</code> : interruption constatée ou estimée &gt; 4 h pour un OIV OU atteinte à l'intégrité de données sensibles, avec trace écrite des règles</td></tr>
+  <tr><td><code>src/duree.ts</code></td><td>Compte à rebours des 4 heures, calculé en UTC+3 quel que soit le fuseau du poste</td></tr>
   <tr><td><code>src/evidence.ts</code></td><td>Liste de preuves à conserver, commune + spécifique à la catégorie</td></tr>
-  <tr><td><code>src/fiche.ts</code></td><td>Mappage vers les champs de la fiche, export imprimable échappé, export JSON, brouillon de courriel</td></tr>
-  <tr><td><code>src/scenarios.ts</code></td><td>3 scénarios synthétiques de démonstration et de test</td></tr>
-  <tr><td><code>src/ui.ts</code></td><td>Écran unique, requalification en direct, exports, bascule FR/SO</td></tr>
+  <tr><td><code>src/fiche.ts</code></td><td>Rubriques et libellés de la fiche Word officielle, dans le même ordre, export imprimable échappé, export JSON, brouillon de courriel</td></tr>
+  <tr><td><code>src/scenarios.ts</code></td><td>5 scénarios synthétiques de démonstration et de test</td></tr>
+  <tr><td><code>src/ui.ts</code></td><td>Écran unique, requalification en direct, compte à rebours, exports, bascule FR/SO</td></tr>
 </table>
 
 <h2>3. Règles de qualification (Art. 3, Loi n° 195/AN/25)</h2>
-<p>Est qualifié <em>« incident de sécurité significatif »</em> tout incident susceptible d'affecter la continuité de service d'une infrastructure d'importance vitale <strong>pendant plus de quatre heures consécutives</strong> (<code>&gt; 4</code>, frontière stricte) <strong>ou</strong> compromettant l'intégrité de données sensibles. L'outil affiche systématiquement les règles appliquées : aucune décision opaque. Trois états sont possibles : <code>OUI</code>, <code>NON</code>, <code>À VÉRIFIER</code> (durée invalide ou données sensibles inconnues). Pour un organisme non-OIV, le seuil légal n'est pas appliqué mais une « urgence opérationnelle » est signalée.</p>
+<p>Est qualifié <em>« incident de sécurité significatif »</em> tout incident susceptible d'affecter la continuité de service d'une infrastructure d'importance vitale <strong>pendant plus de quatre heures consécutives</strong> (<code>&gt; 4</code>, frontière stricte) <strong>ou</strong> compromettant l'intégrité de données sensibles. L'outil affiche systématiquement les règles appliquées : aucune décision opaque. Trois états sont possibles : <code>OUI</code>, <code>NON</code>, <code>À VÉRIFIER</code> (aucun critère rempli, mais une information manque). Pour un organisme non-OIV, le seuil légal n'est pas appliqué mais une « urgence opérationnelle » est signalée.</p>
+<ul>
+  <li><strong>Critères alternatifs :</strong> dès qu'un critère est rempli, une inconnue sur l'autre ne suspend pas la qualification. Une panne de 8 h chez un OIV est significative même si l'état des données est inconnu.</li>
+  <li><strong>Incident « susceptible » de dépasser 4 h :</strong> pour un incident en cours, l'outil tient compte de la durée totale estimée. Une panne d'une heure estimée à six heures est qualifiée immédiatement, sans attendre la quatrième heure.</li>
+  <li><strong>Intégrité et confidentialité :</strong> l'article 3 vise l'intégrité. Une divulgation ou un vol de données est donc signalé <code>À VÉRIFIER</code>, avec invitation à contacter DJ-CERT sans attendre, et non qualifié d'office.</li>
+</ul>
+<p><strong>Compte à rebours :</strong> quand le service est encore interrompu, l'écran affiche le temps restant avant le seuil, alerte dans la dernière heure, puis affiche le dépassement. Si la durée estimée dépasse déjà 4 h, il invite à notifier sans attendre la fin du décompte.</p>
 
 <h2>4. Sécurité, vie privée et limites</h2>
 <div class="notice">

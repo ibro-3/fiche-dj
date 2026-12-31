@@ -15,7 +15,9 @@ const CATEGORY_ITEMS: Record<IncidentCategory, string[]> = {
   acces_non_autorise: ['Conserver les journaux d’authentification et la liste des comptes'],
   perte_de_service: ['Relevé de disponibilité et heure de rétablissement'],
   divulgation_information: ['Lister les catégories de données et les destinataires identifiés'],
-  ransomware: ['Conserver un échantillon chiffré et la note de restauration'],
+  ransomware: ['Conserver un échantillon chiffré et la note de rançon'],
+  web_defacement: ['Capturer la page modifiée et conserver les journaux du serveur web'],
+  vol_donnees: ['Lister les données volées et conserver les journaux d’accès et de transfert'],
 };
 
 export function buildEvidenceChecklist(input: DeclarationInput): string[] {

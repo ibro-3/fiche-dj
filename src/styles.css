@@ -84,6 +84,16 @@ button:hover { text-decoration: underline; }
   border: 1px solid #d9a066;
   margin: 0 0 .75rem;
 }
+.qualification[data-etat='significatif'] { background: #fde8e8; color: #8a1010; border-color: #8a1010; }
+.qualification[data-etat='non_significatif'] { background: #eef3f9; color: var(--bleu); border-color: var(--ligne); }
+.compte { border-left: 6px solid var(--bleu); }
+.compte[data-etat='alerte'] { border-left-color: #c45b00; }
+.compte[data-etat='depasse'] { border-left-color: #8a1010; }
+.chrono { font-size: 2.6rem; font-weight: 700; line-height: 1.1; margin: 0; font-variant-numeric: tabular-nums; }
+.compte[data-etat='depasse'] .chrono { color: #8a1010; }
+.chrono-message { font-weight: 600; margin: .4rem 0 0; }
+small { color: #334e6f; font-size: 1rem; }
+input:disabled, input[readonly] { background: #eef3f9; }
 .resultat ul { margin: 0; padding-left: 1.3rem; }
 .resultat li { margin-bottom: .3rem; }
 .destinataire { font-weight: 600; overflow-wrap: anywhere; }
@@ -106,6 +116,8 @@ button:hover { text-decoration: underline; }
     vertical-align: top;
   }
   #print-fiche th { width: 35%; background: #eef3f9; }
+  #print-fiche th.rubrique { width: auto; background: #123f75; color: #fff; print-color-adjust: exact; }
+  #print-fiche tr { break-inside: avoid; }
   #print-fiche .notice {
     margin-top: 1rem;
     padding: .5rem .7rem;

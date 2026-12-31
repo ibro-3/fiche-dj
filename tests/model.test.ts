@@ -6,7 +6,7 @@ import {
 } from '../src/model';
 
 describe('domaine Fiche-DJ', () => {
-  it('expose les 7 catégories DJ-CERT dans l’ordre officiel', () => {
+  it('couvre les 7 catégories du site DJ-CERT et les cases de la fiche officielle', () => {
     expect(INCIDENT_CATEGORIES.map((c) => c.fr)).toEqual([
       'Malware',
       'Phishing ou hameçonnage',
@@ -15,6 +15,16 @@ describe('domaine Fiche-DJ', () => {
       'Perte de service',
       'Divulgation d’information',
       'Ransomware',
+      'Défacement de site web',
+      'Vol de données',
+    ]);
+    expect(INCIDENT_CATEGORIES.flatMap((c) => c.caseOfficielle ?? []).sort()).toEqual([
+      'DDoS',
+      'Infection virale',
+      'Intrusion Phishing',
+      'Ransomware',
+      'Vol de données',
+      'Web defacement',
     ]);
   });
 

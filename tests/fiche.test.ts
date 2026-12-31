@@ -1,29 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Classification } from '../src/classifier';
-import type { DeclarationInput } from '../src/model';
 import {
   buildFiche,
   buildJsonExport,
   buildMailDraft,
   renderPrintableBody,
   renderPrintableFiche,
+  RUBRIQUES,
 } from '../src/fiche';
-
-function makeInput(overrides: Partial<DeclarationInput> = {}): DeclarationInput {
-  return {
-    organisation: 'Organisme fictif A',
-    isOiv: true,
-    serviceImpacte: 'Portail de service fictif',
-    categorie: 'perte_de_service',
-    dateHeureUtc3: '2026-12-30T14:30',
-    dureeInterruptionHeures: 5,
-    donneesSensibles: 'non',
-    perimetre: 'Serveur de démonstration',
-    contact: 'admin@exemple.invalide',
-    actionsImmediatees: 'Isolation du serveur',
-    ...overrides,
-  };
-}
+import { makeInput } from './fixture';
 
 function makeClassification(overrides: Partial<Classification> = {}): Classification {
   return {
@@ -39,21 +24,40 @@ function makeClassification(overrides: Partial<Classification> = {}): Classifica
 describe('buildFiche', () => {
   it('mappe les champs de la fiche DJ-CERT et la qualification légale', () => {
     const fiche = buildFiche(makeInput(), makeClassification());
+    // Libellés et ordre de la fiche Word publiée par DJ-CERT, puis complément Fiche-DJ.
     expect(Object.keys(fiche.champs)).toEqual([
       'Organisme',
+      'Nom et prénom du responsable',
+      'Fonction',
+      'Email',
+      'Téléphone',
+      'Date de détection (UTC+3)',
       'Type d’incident',
-      'Service impacté',
-      'Date et heure (UTC+3)',
-      'Durée d’interruption (heures)',
-      'Données sensibles',
-      'Périmètre',
-      'Contact',
-      'Actions immédiates',
+      'État de l’incident',
+      'Actif concerné',
+      'Description de l’évènement de sécurité',
+      'Perte de données',
+      'Arrêt d’activité',
+      'Endommagement de système',
+      'Estimation de la perte financière',
+      'Atteinte à l’intégrité aux systèmes ou données',
+      'Atteinte à des personnes',
+      'Type de preuves',
+      'Actions prises par l’équipe IT ou sécurité',
+      'Opérateur d’importance vitale (OIV)',
       'Incident de sécurité significatif (Art. 3, Loi 195)',
       'Règles appliquées',
       'Éléments de preuve à conserver',
     ]);
-    expect(fiche.champs['Type d’incident']).toBe('Perte de service');
+    expect(RUBRIQUES.flatMap((r) => r.champs)).toEqual(Object.keys(fiche.champs));
+    expect(fiche.champs['Type d’incident']).toBe('Autre : Perte de service');
+    expect(
+      buildFiche(makeInput({ categorie: 'vol_donnees' }), makeClassification()).champs[
+        'Type d’incident'
+      ],
+    ).toBe('Vol de données');
+    expect(fiche.champs['Date de détection (UTC+3)']).toBe('30/12/2026 14:35');
+    expect(fiche.champs['Estimation de la perte financière']).toBe('Non renseigné');
     expect(fiche.champs['Incident de sécurité significatif (Art. 3, Loi 195)']).toBe('OUI');
 
     expect(
@@ -62,7 +66,7 @@ describe('buildFiche', () => {
       ],
     ).toBe('NON');
     expect(
-      buildFiche(makeInput(), makeClassification({ significant: true, aVerifier: true }))
+      buildFiche(makeInput(), makeClassification({ significant: false, aVerifier: true }))
         .champs['Incident de sécurité significatif (Art. 3, Loi 195)'],
     ).toBe('À VÉRIFIER');
   });
@@ -73,7 +77,7 @@ describe('exports de la fiche', () => {
     const fiche = buildFiche(
       makeInput({
         organisation: '<script>alert(1)</script>',
-        contact: 'a"b',
+        email: 'a"b',
       }),
       makeClassification(),
     );
@@ -103,9 +107,7 @@ describe('exports de la fiche', () => {
         makeInput({ dureeInterruptionHeures: duree }),
         makeClassification({ significant: false, aVerifier: true, regles: ['durée invalide'] }),
       );
-      expect(fiche.champs['Durée d’interruption (heures)']).toBe(
-        'À vérifier (durée invalide)',
-      );
+      expect(fiche.champs['Arrêt d’activité']).toBe('À vérifier (durée invalide)');
       expect(buildJsonExport(fiche)).not.toContain('NaN');
       expect(buildMailDraft(fiche).body).not.toContain('NaN');
     }
@@ -120,6 +122,8 @@ describe('exports de la fiche', () => {
     expect(brouillon.to).toBe('signalement@cert.gouv.dj');
     expect(brouillon.subject).toContain('Déclaration d’incident');
     expect(brouillon.body).toContain('PGP');
+    expect(brouillon.body).toContain('169');
+    expect(renderPrintableBody(fiche)).toContain('169');
     expect(brouillon.body).toContain('indépendant');
     expect(brouillon.body).toContain('Organisme fictif B');
   });

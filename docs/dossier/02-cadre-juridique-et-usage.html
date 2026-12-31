@@ -7,7 +7,7 @@
   @page { size: A4; margin: 18mm; }
   body { font-family: system-ui, sans-serif; font-size: 11pt; line-height: 1.45; color: #0b1f3a; }
   h1 { font-size: 17pt; border-bottom: 2px solid #123f75; padding-bottom: .3rem; }
-  h2 { font-size: 12.5pt; color: #123f75; margin-top: 1.2rem; }
+  h2 { break-after: avoid; font-size: 12.5pt; color: #123f75; margin-top: 1.2rem; }
   table { border-collapse: collapse; width: 100%; margin-top: .5rem; }
   th, td { border: 1px solid #9db1c9; padding: .35rem .5rem; text-align: left; vertical-align: top; }
   th { background: #eef3f9; }
@@ -27,13 +27,13 @@
   <tr><th>Référence</th><th>Disposition</th><th>Reprise dans Fiche-DJ</th></tr>
   <tr>
     <td>Loi n° 195/AN/25/9ème L, art. 3</td>
-    <td>Définition de l'« incident de sécurité significatif » : continuité d'une infrastructure d'importance vitale affectée &gt; 4 heures consécutives ou intégrité de données sensibles compromise</td>
-    <td>Règle de qualification déterministe, affichée avec son fondement et ses valeurs</td>
+    <td>Définition de l'« incident de sécurité significatif » : incident susceptible d'affecter la continuité de service d'une infrastructure d'importance vitale pendant plus de quatre heures consécutives, ou compromettant l'intégrité de données sensibles</td>
+    <td>Règle déterministe et affichée, fondée sur la durée constatée et la durée estimée ; compte à rebours des 4 heures ; divulgation signalée à part, « à vérifier »</td>
   </tr>
   <tr>
     <td>Loi n° 195, art. 4 (4°, 5°, 13°, 16°)</td>
     <td>Fonctions CERT national, accompagnement des CERT sectoriels, inclusion des personnes handicapées, coopération judiciaire</td>
-    <td>Champs alignés sur DJ-CERT ; accessibilité AA ; mention de la conservation des preuves</td>
+    <td>Rubriques et libellés de la fiche officielle DJ-CERT ; accessibilité AA ; mention de la conservation des preuves</td>
   </tr>
   <tr>
     <td>Loi n° 195, art. 9 et 13</td>
@@ -42,8 +42,8 @@
   </tr>
   <tr>
     <td>Code numérique, Loi n° 019/AN/23/9ème L, art. 169</td>
-    <td>Sécurité des réseaux, notification de toute atteinte significative par courrier recommandé avec accusé de réception à l'ANC et à l'autorité de régulation</td>
-    <td>Rappel dans le brouillon et la note technique ; aucune substitution au courrier recommandé</td>
+    <td>Opérateurs de communications électroniques : information de l'autorité chargée de la cybersécurité et de l'Autorité de régulation, par courrier recommandé avec accusé de réception, de toute atteinte ayant un impact significatif sur leurs réseaux ou services</td>
+    <td>Rappel dans la fiche imprimée et le brouillon de courriel, limité à ces opérateurs ; aucune substitution au courrier recommandé</td>
   </tr>
   <tr>
     <td>Code numérique, art. 676</td>
@@ -59,10 +59,11 @@
 
 <h2>2. Parcours d'utilisation</h2>
 <ol>
-  <li>Renseigner l'incident à partir des <strong>7 catégories publiées par DJ-CERT</strong> : malware, phishing ou hameçonnage, DoS/DDoS, accès non autorisé, perte de service, divulgation d'information, ransomware.</li>
-  <li>Lire la qualification et les règles affichées ; corriger une durée invalide ou lever une incertitude sur les données sensibles avant toute transmission.</li>
+  <li>Renseigner l'incident à partir des <strong>7 catégories publiées par DJ-CERT</strong> : malware, phishing ou hameçonnage, DoS/DDoS, accès non autorisé, perte de service, divulgation d'information, ransomware. S'y ajoutent « Web defacement » et « Vol de données », présents dans la fiche Word officielle.</li>
+  <li>Pour un incident en cours, indiquer la durée totale estimée ; si le service est interrompu, suivre le compte à rebours des 4 heures.</li>
+  <li>Lire la qualification et les règles affichées ; corriger une durée invalide ou lever les incertitudes signalées, sans retarder le contact avec DJ-CERT.</li>
   <li>Conserver les éléments de preuve listés, enregistrer la fiche en PDF, exporter le JSON ou copier le brouillon de courriel.</li>
-  <li>Transmettre à <a href="mailto:signalement@cert.gouv.dj">signalement@cert.gouv.dj</a> (+253 21 44 44 00) selon la procédure officielle, avec la clé publique PGP de DJ-CERT ; respecter par ailleurs l'obligation de courrier recommandé de l'article 169 du Code numérique.</li>
+  <li>Transmettre à <a href="mailto:signalement@cert.gouv.dj">signalement@cert.gouv.dj</a> (+253 21 44 44 00) selon la procédure officielle, avec la clé publique PGP de DJ-CERT ; les opérateurs de communications électroniques respectent en plus l'obligation de courrier recommandé de l'article 169 du Code numérique.</li>
 </ol>
 
 <h2>3. Ce que l'outil ne fait pas</h2>
